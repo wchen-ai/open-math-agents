@@ -2,9 +2,11 @@
 
 For a positive integer k, take all positive solutions of φ(x) = k. The question is whether a set of exactly one, two, or three solutions can have integer mean.
 
-For **every k ≤ 10²⁰²**, any counterexample must have exactly three preimages, and 1296 must divide k. The same conclusion holds for any k with 2³⁹ ∤ k. The theorem `A389860.bounded_cardinality` combines the checked reductions. In this range a nonempty fibre with at most two positive preimages is {x, 2x} with x odd, so its mean is 3x/2.
+**For every k ≤ 10²⁰³, a fibre with exactly one, two or three positive preimages has nonintegral mean.** Any counterexample at a larger k requires 1,048,576 to divide k. The Lean theorem `A389860.no_integral_mean_through` proves both the bounded range and the divisibility condition using finite lists of prime squares. [Direct Lean proof](A389860Bound.lean).
 
-For **every k ≤ 2·10²⁰²**, if a three-member fibre has integral mean and contains an odd x, its members are x, 2x and y with **y ≡ 108 (mod 216)**. This conclusion also holds at any k with 2²¹ ∤ k. The theorem is `A389860.bounded_mixed_triple`. When all three members are even, the earlier theorem `all_nine` forces each to be a multiple of 36.
+- For one or two preimages, the exceptional case requires 2³⁹ ∣ k. Throughout the bounded range a nonempty fibre with at most two elements consists of x and 2x for some odd x. Its mean is 3x/2. [One- and two-member proof](https://github.com/lefttosolve2/open-math-agents/pull/211398).
+- For three preimages and an integral mean, either 2⁴⁰ ∣ k or 2²⁰·3¹⁴ ∣ k. If all members are even, each is a multiple of 36 and 2²⁴·3¹⁵ ∣ k. The proof uses the smallest member and three disjoint lists of primes. If the fibre contains an odd x, its members are x, 2x and a multiple of four. The proof treats the third member according to its powers of two and three. [Mixed triples](https://github.com/lefttosolve2/open-math-agents/pull/211516) and [even triples](https://github.com/lefttosolve2/open-math-agents/pull/211913).
+- `A389860.integral_mean_bound` gives the common necessary conditions. `A389860.three_integral_obstruction` gives the stronger alternative for triples. The unrestricted conjecture remains open.
 
 The theorem `A389860.selected_prime_values` rules out all three cardinalities at integer mean for every k = 2ᵃ3ᵇpᶜ with p in {5, 7, 13, 19, 37, 109, 163}. The exponents are arbitrary nonnegative integers. On multiples of 1296 in these families the proof constructs four distinct preimages. For example, the four integers 972, 978, 1026 and 1134 each have totient 324.
 
@@ -15,12 +17,14 @@ Two further constructions give at least four preimages for the following values.
 
 ## Reproduce the Lean check
 
-Use the Lean and Mathlib versions pinned by the repository's formal-conjectures checkout. With `OMA_FC` set to that checkout and its Mathlib cache installed, run the following in this repository. Historical statements are staged in a temporary directory. The final axiom audit checks each reported theorem.
+Use the Lean and Mathlib versions pinned by the repository's formal-conjectures checkout. With `OMA_FC` set to that checkout and its Mathlib cache installed, run the following in this repository. The checker stages the original statement and each required reduction in a temporary directory and audits the final theorems.
 
 ```sh
 repo_root=$(pwd)
-(cd "$OMA_FC" && lake env python3 "$repo_root/research/oeis-a389860/check_result.py")
+(cd "$OMA_FC" && lake env python3 "$repo_root/research/oeis-a389860/check_result.py" --bound-only)
 ```
+
+Omit `--bound-only` to rebuild the earlier results and the computational recurrence as well.
 
 ## Reproduce the finite computation
 

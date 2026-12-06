@@ -109,14 +109,14 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2400000 in
 /-- Fixed-ratio pairs with d=2 or 3 dividing d leave all 27 indicated
 prime-square switches available at the member divisible by eight. -/
-private theorem ratio_bound {d t : ℕ} (ht : 0 < t) (hd : 0 < d) (h8 : 8 ∣ d*t)
+private theorem ratio_bound {d t : ℕ} (ht : 0 < t) (hd : 0 < d) (eight_dvd : 8 ∣ d*t)
     (hr : d = 2 ∨ 3 ∣ d)
     (only : ∀ z : ℕ, 0 < z → z.totient = (d*t).totient → z = d*t ∨ z = (d+1)*t) :
-    2^39 ∣ (d*t).totient ∧ 10^202 < (d*t).totient := by
+    2^39 ∣ (d*t).totient ∧ 10^203 < (d*t).totient := by
   have step {m f : ℕ} (h : m^2 ∣ d*t ∧ (m^2).totient = f) (c u : ℕ)
       (valid : (c = 2 ∨ c = 4) ∧ u % 2 = 1 ∧ u ∣ m ∧ (c*u+1) % 3 = 2 ∧
         3 < c*u+1 ∧ m.Coprime (c*u+1)) (hp : (c*u+1).Prime) :=
-    record_square h hp valid.2.2.2.2.2 (auxiliary_square ht hd h8 hr only h.1 valid.1
+    record_square h hp valid.2.2.2.2.2 (auxiliary_square ht hd eight_dvd hr only h.1 valid.1
       (Nat.odd_iff.mpr valid.2.1) valid.2.2.1 valid.2.2.2.1 valid.2.2.2.2.1 hp)
   have seed : 1^2 ∣ d*t ∧ (1^2 : ℕ).totient = 1 := by simp
   have h1 := step seed 4 1 (by decide) (by norm_num)
@@ -146,10 +146,14 @@ private theorem ratio_bound {d t : ℕ} (ht : 0 < t) (hd : 0 < d) (h8 : 8 ∣ d*
   have h25 := step h24 2 53015 (by decide) (by norm_num)
   have h26 := step h25 2 55715 (by decide) (by norm_num)
   have h27 := step h26 2 82763 (by decide) (by norm_num)
-  have hf := Nat.totient_dvd_of_dvd h27.1
-  rw [h27.2] at hf
-  exact ⟨(by decide : 2^39 ∣ _).trans hf,
-    lt_of_lt_of_le (by decide) (Nat.le_of_dvd (Nat.totient_pos.mpr (Nat.mul_pos hd ht)) hf)⟩
+  have finish {m f : ℕ} (h : m^2 ∣ d*t ∧ (m^2).totient = f)
+      (cop : Nat.Coprime 8 (m^2)) (size : 2^39 ∣ 4*f ∧ 10^203 < 4*f) :
+      2^39 ∣ (d*t).totient ∧ 10^203 < (d*t).totient := by
+    have hf := Nat.totient_dvd_of_dvd (cop.mul_dvd_of_dvd_of_dvd eight_dvd h.1)
+    rw [Nat.totient_mul cop,show Nat.totient 8 = 4 by decide,h.2] at hf
+    exact ⟨size.1.trans hf,lt_of_lt_of_le size.2 (Nat.le_of_dvd (Nat.totient_pos.mpr
+      (Nat.mul_pos hd ht)) hf)⟩
+  exact finish h27 (by decide) (by decide)
 
 private lemma phi_four {w : ℕ} (hw : Odd w) : (4*w).totient = 2*w.totient := by
   rw [Nat.totient_mul (hw.coprime_two_left.pow_left 2), show Nat.totient 4 = 2 by decide]
@@ -190,7 +194,7 @@ private lemma odd_coefficient {w u c D : ℕ} (hw : Odd w) (h9 : 9 ∣ w)
 replacing it by q−1 fixes the second preimage and invokes the other chain. -/
 private lemma primary_square {w b D c u : ℕ} (hw : Odd w) (h9 : 9 ∣ w) (hb : 4 ∣ b)
     (only : ∀ z : ℕ, 0 < z → z.totient = (4*w).totient → z = 4*w ∨ z = b)
-    (small : ¬ (2^39 ∣ (4*w).totient ∧ 10^202 < (4*w).totient))
+    (small : ¬ (2^39 ∣ (4*w).totient ∧ 10^203 < (4*w).totient))
     (mode : (D = 6 ∧ ¬ 27 ∣ w) ∨ (D = 9 ∧ 27 ∣ w))
     (hu : u^2 ∣ w) (hu3 : Nat.Coprime 3 u) (hc : c = 3 ∨ c = D)
     (hp : (2*c*u+1).Prime) : (2*c*u+1)^2 ∣ w := by
@@ -258,8 +262,8 @@ private lemma start_primary {w : ℕ} (h : 903^2 ∣ w) :
 
 private lemma finish_primary {w m f : ℕ} (hw : Odd w) (h9 : 9 ∣ w)
     (h : m^2 ∣ w ∧ (m^2).totient = f) (hc : Nat.Coprime 36 (m^2))
-    (bound : 2^39 ∣ 12*f ∧ 10^202 < 12*f) :
-    2^39 ∣ (4*w).totient ∧ 10^202 < (4*w).totient := by
+    (bound : 2^39 ∣ 12*f ∧ 10^203 < 12*f) :
+    2^39 ∣ (4*w).totient ∧ 10^203 < (4*w).totient := by
   have c9 := hc.coprime_dvd_left (by decide : 9 ∣ 36)
   have hd : 36*m^2 ∣ 4*w := by
     simpa only [← Nat.mul_assoc] using Nat.mul_dvd_mul_left 4 (c9.mul_dvd_of_dvd_of_dvd h9 h.1)
@@ -274,7 +278,7 @@ set_option maxHeartbeats 12000000 in
 6 or 9. Each row supplies c and u for the next prime 2*c*u+1. -/
 private theorem core_bound {w b : ℕ} (hw : Odd w) (hcore : 903^2 ∣ w) (hb : 4 ∣ b)
     (only : ∀ z : ℕ, 0 < z → z.totient = (4*w).totient → z = 4*w ∨ z = b) :
-    2^39 ∣ (4*w).totient ∧ 10^202 < (4*w).totient := by
+    2^39 ∣ (4*w).totient ∧ 10^203 < (4*w).totient := by
   by_contra small
   have nine_dvd := (by decide : 9 ∣ 903^2).trans hcore
   have seed := start_primary hcore
@@ -353,7 +357,7 @@ private theorem core_bound {w b : ℕ} (hw : Odd w) (hcore : 903^2 ∣ w) (hb : 
 private lemma ratio_at_multiples {d t : ℕ} (hd : d = 2 ∨ d = 6 ∨ d = 42) (ht : 0 < t)
     (hl : 4 ∣ d*t) (hr : 4 ∣ (d+1)*t)
     (only : ∀ z : ℕ, 0 < z → z.totient = (d*t).totient → z = d*t ∨ z = (d+1)*t) :
-    2^39 ∣ (d*t).totient ∧ 10^202 < (d*t).totient := by
+    2^39 ∣ (d*t).totient ∧ 10^203 < (d*t).totient := by
   rw [Nat.add_mul, Nat.one_mul] at hr
   have ht4 : 4 ∣ t := by omega
   exact ratio_bound ht (by omega) (Nat.mul_dvd_mul (by omega : 2 ∣ d) ht4) (by omega) only
@@ -361,7 +365,7 @@ private lemma ratio_at_multiples {d t : ℕ} (hd : d = 2 ∨ d = 6 ∨ d = 42) (
 private lemma basic_square {a b : ℕ} (ha : 0 < a) (h4 : 4 ∣ a) (hb : 4 ∣ b)
     (he : b.totient = a.totient)
     (only : ∀ z : ℕ, 0 < z → z.totient = a.totient → z = a ∨ z = b)
-    (small : ¬ (2^39 ∣ a.totient ∧ 10^202 < a.totient))
+    (small : ¬ (2^39 ∣ a.totient ∧ 10^203 < a.totient))
     (d : ℕ) (hd : d = 2 ∨ d = 6 ∨ d = 42) (hp : (d+1).Prime) (hdd : d*d ∣ a) :
     (d+1)^2 ∣ a := by
   have hpos : 0 < d := by omega
@@ -378,7 +382,7 @@ private lemma basic_square {a b : ℕ} (ha : 0 < a) (h4 : 4 ∣ a) (hb : 4 ∣ b
 private theorem basic_divisor {a b : ℕ} (ha : 0 < a) (h4 : 4 ∣ a) (hb : 4 ∣ b)
     (he : b.totient = a.totient)
     (only : ∀ z : ℕ, 0 < z → z.totient = a.totient → z = a ∨ z = b)
-    (small : ¬ (2^39 ∣ a.totient ∧ 10^202 < a.totient)) : 4*903^2 ∣ a := by
+    (small : ¬ (2^39 ∣ a.totient ∧ 10^203 < a.totient)) : 4*903^2 ∣ a := by
   have forced := basic_square ha h4 hb he only small
   have h9 : 9 ∣ a := forced 2 (by decide) (by decide) h4
   have h36 := (by decide : Nat.Coprime 4 9).mul_dvd_of_dvd_of_dvd h4 h9
@@ -396,7 +400,7 @@ private lemma four_with_odd {a : ℕ} (h : a % 8 = 4) : ∃ w : ℕ, Odd w ∧ a
 private theorem normalized_bound {a b : ℕ} (ha : 0 < a) (hres : a % 8 = 4) (hb : 4 ∣ b)
     (he : b.totient = a.totient)
     (only : ∀ z : ℕ, 0 < z → z.totient = a.totient → z = a ∨ z = b) :
-    2^39 ∣ a.totient ∧ 10^202 < a.totient := by
+    2^39 ∣ a.totient ∧ 10^203 < a.totient := by
   obtain ⟨w,hw,rfl⟩ := four_with_odd hres
   by_contra small
   have base : 4*903^2 ∣ 4*w := basic_divisor ha (dvd_mul_right 4 w) hb he only small
@@ -426,7 +430,7 @@ two designated multiples may coincide. -/
 theorem two_even_bound {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (ha4 : 4 ∣ a) (hb4 : 4 ∣ b)
     (he : b.totient = a.totient)
     (only : ∀ z : ℕ, 0 < z → z.totient = a.totient → z = a ∨ z = b) :
-    2^39 ∣ a.totient ∧ 10^202 < a.totient := by
+    2^39 ∣ a.totient ∧ 10^203 < a.totient := by
   induction a using Nat.strong_induction_on generalizing b with
   | h a ih =>
     by_cases ha8 : 8 ∣ a
@@ -447,7 +451,7 @@ theorem two_even_bound {a b : ℕ} (ha : 0 < a) (hb : 0 < b) (ha4 : 4 ∣ a) (hb
 
 private theorem bounded_card {k : ℕ} (s : Finset ℕ)
     (hs : ∀ z : ℕ, z ∈ s ↔ 0 < z ∧ z.totient = k) (hn : s.Nonempty)
-    (hall : ∀ z ∈ s, 4 ∣ z) (hc : s.card ≤ 2) : 2^39 ∣ k ∧ 10^202 < k := by
+    (hall : ∀ z ∈ s, 4 ∣ z) (hc : s.card ≤ 2) : 2^39 ∣ k ∧ 10^203 < k := by
   have hpos := Finset.card_pos.mpr hn
   rcases (by omega : s.card = 1 ∨ s.card = 2) with one | two
   · obtain ⟨a, eqset⟩ := Finset.card_eq_one.mp one
@@ -466,7 +470,7 @@ private theorem bounded_card {k : ℕ} (s : Finset ℕ)
 
 /-- Throughout the indicated range or away from multiples of 2^39, every
 nonempty fibre of size at most two consists of an odd integer and its double. -/
-theorem small_fibre_shape {k : ℕ} (outside : k ≤ 10^202 ∨ ¬ 2^39 ∣ k)
+theorem small_fibre_shape {k : ℕ} (outside : k ≤ 10^203 ∨ ¬ 2^39 ∣ k)
     (s : Finset ℕ) (hs : ∀ z : ℕ, z ∈ s ↔ 0 < z ∧ z.totient = k)
     (hn : s.Nonempty) (hc : s.card ≤ 2) : ∃ x : ℕ, Odd x ∧ s = {x,2*x} := by
   by_cases existsOdd : ∃ x ∈ s, Odd x
@@ -489,9 +493,9 @@ theorem small_fibre_shape {k : ℕ} (outside : k ≤ 10^202 ∨ ¬ 2^39 ∣ k)
 /-- For one or two positive preimages, an integral mean forces both bounds. -/
 theorem one_two_integral_bound {n k : ℕ} (hn : n = 1 ∨ n = 2) (s : Finset ℕ)
     (hs : ∀ z : ℕ, z ∈ s ↔ 0 < z ∧ z.totient = k)
-    (hc : s.card = n) (hm : n ∣ ∑ z ∈ s, z) : 2^39 ∣ k ∧ 10^202 < k := by
+    (hc : s.card = n) (hm : n ∣ ∑ z ∈ s, z) : 2^39 ∣ k ∧ 10^203 < k := by
   by_contra small
-  have outside : k ≤ 10^202 ∨ ¬ 2^39 ∣ k := by
+  have outside : k ≤ 10^203 ∨ ¬ 2^39 ∣ k := by
     by_cases hd : 2^39 ∣ k
     · exact Or.inl (Nat.le_of_not_gt (fun hl => small ⟨hd,hl⟩))
     · exact Or.inr hd
@@ -508,7 +512,7 @@ theorem one_two_integral_bound {n k : ℕ} (hn : n = 1 ∨ n = 2) (s : Finset �
 /-- Halving an isolated multiple of eight gives a singleton one level down. -/
 private theorem isolated_eight_bound {y : ℕ} (hy : 0 < y) (h8 : 8 ∣ y)
     (iso : ∀ z : ℕ, 0 < z → 4 ∣ z → z.totient = y.totient → z = y) :
-    2^40 ∣ y.totient ∧ 2*10^202 < y.totient := by
+    2^40 ∣ y.totient ∧ 2*10^203 < y.totient := by
   obtain ⟨t, rfl⟩ := h8
   have he : (8*t).totient = 2*(4*t).totient := by
     rw [show 8*t = 2*(4*t) by omega]
@@ -529,7 +533,7 @@ private theorem isolated_eight_bound {y : ℕ} (hy : 0 < y) (h8 : 8 ∣ y)
 
 /-- For a three-member fibre containing an odd x, the third member is four
 modulo eight throughout the stated range or away from multiples of 2^40. -/
-theorem three_with_odd {k x : ℕ} (outside : k ≤ 2*10^202 ∨ ¬ 2^40 ∣ k)
+theorem three_with_odd {k x : ℕ} (outside : k ≤ 2*10^203 ∨ ¬ 2^40 ∣ k)
     (s : Finset ℕ) (hs : ∀ z : ℕ, z ∈ s ↔ 0 < z ∧ z.totient = k)
     (hc : s.card = 3) (hx : x ∈ s) (ho : Odd x) :
     ∃ y : ℕ, y % 8 = 4 ∧ s = {x,2*x,y} := by
@@ -542,12 +546,12 @@ theorem three_with_odd {k x : ℕ} (outside : k ≤ 2*10^202 ∨ ¬ 2^40 ∣ k)
   exact outside.elim (fun h => (Nat.not_lt_of_ge h) hl) (fun h => h hd)
 
 /-- The singleton obstruction restricted to the surviving totient values. -/
-def H1 : Prop := ∀ a : ℕ, 0 < a → 4 ∣ a → 2^39 ∣ a.totient → 10^202 < a.totient →
+def H1 : Prop := ∀ a : ℕ, 0 < a → 4 ∣ a → 2^39 ∣ a.totient → 10^203 < a.totient →
   ∃ b : ℕ, 0 < b ∧ b.totient = a.totient ∧ b ≠ a
 
 /-- A third preimage for two given multiples of four in the surviving range. -/
 def H2 : Prop := ∀ a b : ℕ, 0 < a → 0 < b → 4 ∣ a → 4 ∣ b → a ≠ b →
-  b.totient = a.totient → 2^39 ∣ a.totient → 10^202 < a.totient →
+  b.totient = a.totient → 2^39 ∣ a.totient → 10^203 < a.totient →
   ∃ c : ℕ, 0 < c ∧ c.totient = a.totient ∧ c ≠ a ∧ c ≠ b
 
 theorem main : H1 → H2 → OMA.R_oeis_a389860_R1.H1 := by

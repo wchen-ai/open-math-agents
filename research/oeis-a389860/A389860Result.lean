@@ -2,8 +2,7 @@ import OMAReductions.R_oeis_a389860_R1_H1_R1_H1_R1_H2_R1
 import OMAReductions.R_oeis_a389860_R1_H3_R2
 import OMAReductions.R_oeis_a389860_R1_H2_R1
 import OMAReductions.R_oeis_a389860_R1_H3_R2_H1_R1
-import OMAReductions.R_oeis_a389860_R1_H1_R2
-import OMAReductions.R_oeis_a389860_R1_H3_R2_H2_R1
+import A389860Bound
 
 namespace A389860
 
@@ -58,9 +57,9 @@ theorem bounded_cardinality {n k : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 3)
   have three : n = 3 := by
     rcases hn with h | h | h
     · obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H1_R2.one_two_integral_bound (Or.inl h) s hs hc hm
-      exact (outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b hd)).elim
+      exact (outside.elim (fun b => by omega) (fun b => b hd)).elim
     · obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H1_R2.one_two_integral_bound (Or.inr h) s hs hc hm
-      exact (outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b hd)).elim
+      exact (outside.elim (fun b => by omega) (fun b => b hd)).elim
     · exact h
   exact ⟨three,(residual_cases hn s hs hc hm).resolve_right (fun h => by omega)⟩
 
@@ -70,13 +69,13 @@ theorem bounded_mixed_triple {k x : ℕ} (outside : k ≤ 2*10^202 ∨ ¬ 2^21 �
     (s : Finset ℕ) (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
     (hc : s.card = 3) (hx : x ∈ s) (ho : Odd x) (mean : 3 ∣ ∑ v ∈ s, v) :
     ∃ y : ℕ, y % 216 = 108 ∧ s = {x,2*x,y} := by
-  have out40 : k ≤ 2*10^202 ∨ ¬ 2^40 ∣ k :=
-    outside.imp id (fun h h40 => h ((by decide : 2^21 ∣ 2^40).trans h40))
+  have out40 : k ≤ 2*10^203 ∨ ¬ 2^40 ∣ k :=
+    outside.imp (fun b => by omega) (fun h h40 => h ((by decide : 2^21 ∣ 2^40).trans h40))
   obtain ⟨y,hy,shape⟩ := OMA.R_oeis_a389860_R1_H1_R2.three_with_odd out40 s hs hc hx ho
   have h27 : 27 ∣ y := by
     by_contra h
     obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H3_R2_H2_R1.mixed_three_bound s hs ho shape hy h mean
-    exact outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b ((dvd_mul_right (2^21) (3^14)).trans hd))
+    exact outside.elim (fun b => by omega) (fun b => b ((dvd_mul_right (2^21) (3^14)).trans hd))
   exact ⟨y,by omega,shape⟩
 
 /-- The two remaining forms of a counterexample throughout the bounded range. -/

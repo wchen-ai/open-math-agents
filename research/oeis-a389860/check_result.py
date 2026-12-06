@@ -23,11 +23,14 @@ def main():
         ("reductions", "oeis-a389860.R1.H3.R2"),
         ("reductions", "oeis-a389860.R1.H2.R1"),
         ("reductions", "oeis-a389860.R1.H3.R2.H1.R1"),
+        ("reductions", "oeis-a389860.R1.H1.R2"),
+        ("reductions", "oeis-a389860.R1.H3.R2.H2.R1"),
     ]
     targets = {
         "residual_cases", "no_integral_mean", "selected_prime_values",
         "candidate_prime_divisor", "even_preimage_step",
         "four_at_coprime_totient", "four_at_arbitrary_prime", "singleton_below_bound",
+        "bounded_cardinality", "bounded_mixed_triple", "bounded_counterexample",
     }
     allowed_axioms = {"propext", "Classical.choice", "Quot.sound"}
     with tempfile.TemporaryDirectory(prefix="a389860-lean-") as temporary:
@@ -51,7 +54,7 @@ def main():
         result.check_returncode()
         audited = {}
         for name, axioms in re.findall(r"'A389860\.(\w+)' depends on axioms: \[([^\]]*)\]", result.stdout):
-            audited[name] = set(axioms.split(", ")) if axioms else set()
+            audited[name] = set(re.split(r",\s*", axioms.strip())) if axioms else set()
         missing = targets - audited.keys()
         unexpected = {name: items - allowed_axioms for name, items in audited.items() if items - allowed_axioms}
         if missing or unexpected:

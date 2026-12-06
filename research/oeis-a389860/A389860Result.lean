@@ -2,6 +2,8 @@ import OMAReductions.R_oeis_a389860_R1_H1_R1_H1_R1_H2_R1
 import OMAReductions.R_oeis_a389860_R1_H3_R2
 import OMAReductions.R_oeis_a389860_R1_H2_R1
 import OMAReductions.R_oeis_a389860_R1_H3_R2_H1_R1
+import OMAReductions.R_oeis_a389860_R1_H1_R2
+import OMAReductions.R_oeis_a389860_R1_H3_R2_H2_R1
 
 namespace A389860
 
@@ -46,6 +48,54 @@ theorem no_integral_mean {n k : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 3)
     ¬ n ∣ ∑ v ∈ s, v := by
   intro hm
   exact (Nat.not_lt_of_ge bound) ((residual_cases hn s hs hc hm).resolve_left h).2.2
+
+/-- In the range k ≤ 10^202, or away from multiples of 2^39, an
+integral-mean counterexample has exactly three preimages and 1296 divides k. -/
+theorem bounded_cardinality {n k : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 3)
+    (outside : k ≤ 10^202 ∨ ¬ 2^39 ∣ k)
+    (s : Finset ℕ) (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
+    (hc : s.card = n) (hm : n ∣ ∑ v ∈ s, v) : n = 3 ∧ 1296 ∣ k := by
+  have three : n = 3 := by
+    rcases hn with h | h | h
+    · obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H1_R2.one_two_integral_bound (Or.inl h) s hs hc hm
+      exact (outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b hd)).elim
+    · obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H1_R2.one_two_integral_bound (Or.inr h) s hs hc hm
+      exact (outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b hd)).elim
+    · exact h
+  exact ⟨three,(residual_cases hn s hs hc hm).resolve_right (fun h => by omega)⟩
+
+/-- A mixed-parity triple of integral mean has its third member in one
+residue class modulo 216 throughout the stated range. -/
+theorem bounded_mixed_triple {k x : ℕ} (outside : k ≤ 2*10^202 ∨ ¬ 2^21 ∣ k)
+    (s : Finset ℕ) (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
+    (hc : s.card = 3) (hx : x ∈ s) (ho : Odd x) (mean : 3 ∣ ∑ v ∈ s, v) :
+    ∃ y : ℕ, y % 216 = 108 ∧ s = {x,2*x,y} := by
+  have out40 : k ≤ 2*10^202 ∨ ¬ 2^40 ∣ k :=
+    outside.imp id (fun h h40 => h ((by decide : 2^21 ∣ 2^40).trans h40))
+  obtain ⟨y,hy,shape⟩ := OMA.R_oeis_a389860_R1_H1_R2.three_with_odd out40 s hs hc hx ho
+  have h27 : 27 ∣ y := by
+    by_contra h
+    obtain ⟨hd,hl⟩ := OMA.R_oeis_a389860_R1_H3_R2_H2_R1.mixed_three_bound s hs ho shape hy h mean
+    exact outside.elim (fun b => (Nat.not_lt_of_ge b) hl) (fun b => b ((dvd_mul_right (2^21) (3^14)).trans hd))
+  exact ⟨y,by omega,shape⟩
+
+/-- The two remaining forms of a counterexample throughout the bounded range. -/
+theorem bounded_counterexample {n k : ℕ} (hn : n = 1 ∨ n = 2 ∨ n = 3)
+    (outside : k ≤ 10^202 ∨ ¬ 2^21 ∣ k)
+    (s : Finset ℕ) (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
+    (hc : s.card = n) (hm : n ∣ ∑ v ∈ s, v) :
+    n = 3 ∧ 1296 ∣ k ∧ ((∀ v ∈ s, 36 ∣ v) ∨
+      ∃ x y : ℕ, Odd x ∧ y % 216 = 108 ∧ s = {x,2*x,y}) := by
+  have out39 : k ≤ 10^202 ∨ ¬ 2^39 ∣ k :=
+    outside.imp id (fun h h39 => h ((by decide : 2^21 ∣ 2^39).trans h39))
+  obtain ⟨rfl,hd⟩ := bounded_cardinality hn out39 s hs hc hm
+  refine ⟨rfl,hd,?_⟩
+  obtain ⟨_,hall | ⟨x,y,ho,_,_,_,_,shape⟩⟩ := OMA.R_oeis_a389860_R1.integral_mean_cases hn s hs hc hm
+  · have nine := OMA.R_oeis_a389860_R1_H2_R1.all_nine hs hall (Or.inr hc) (fun _ => hm)
+    exact Or.inl (fun v hv => (by decide : Nat.Coprime 4 9).mul_dvd_of_dvd_of_dvd (hall v hv) (nine v hv))
+  · have out21 : k ≤ 2*10^202 ∨ ¬ 2^21 ∣ k := outside.imp (fun h => by omega) id
+    obtain ⟨z,hz,hsz⟩ := bounded_mixed_triple out21 s hs hc (by simp [shape] : x ∈ s) ho hm
+    exact Or.inr ⟨x,z,ho,hz,hsz⟩
 
 private lemma scale_prime_power {p x : ℕ} (hp : p.Prime) (hx : p ∣ x) (a : ℕ) :
     (p^a*x).totient = p^a*x.totient := by
@@ -324,3 +374,8 @@ end A389860
 #print axioms A389860.singleton_below_bound
 #print axioms A389860.candidate_prime_divisor
 #print axioms A389860.even_preimage_step
+
+#print axioms A389860.bounded_cardinality
+#print axioms A389860.bounded_mixed_triple
+
+#print axioms A389860.bounded_counterexample

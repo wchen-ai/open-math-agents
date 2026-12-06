@@ -2,7 +2,9 @@
 
 For a positive integer k, take all positive solutions of φ(x) = k. The question is whether a set of exactly one, two, or three solutions can have integer mean.
 
-The Lean theorem `A389860.residual_cases` shows that any counterexample has either 1296 dividing k or exactly two solutions with 9626953600 dividing k and k greater than 10²⁰². The conjecture therefore holds for all k at most 10²⁰² outside the multiples of 1296. At every size, a counterexample with one or three solutions requires 1296 to divide k.
+For **every k ≤ 10²⁰²**, any counterexample must have exactly three preimages, and 1296 must divide k. The same conclusion holds for any k with 2³⁹ ∤ k. The theorem `A389860.bounded_cardinality` combines the checked reductions. In this range a nonempty fibre with at most two positive preimages is {x, 2x} with x odd, so its mean is 3x/2.
+
+For **every k ≤ 2·10²⁰²**, if a three-member fibre has integral mean and contains an odd x, its members are x, 2x and y with **y ≡ 108 (mod 216)**. This conclusion also holds at any k with 2²¹ ∤ k. The theorem is `A389860.bounded_mixed_triple`. When all three members are even, the earlier theorem `all_nine` forces each to be a multiple of 36.
 
 The theorem `A389860.selected_prime_values` rules out all three cardinalities at integer mean for every k = 2ᵃ3ᵇpᶜ with p in {5, 7, 13, 19, 37, 109, 163}. The exponents are arbitrary nonnegative integers. On multiples of 1296 in these families the proof constructs four distinct preimages. For example, the four integers 972, 978, 1026 and 1134 each have totient 324.
 
@@ -10,8 +12,6 @@ Two further constructions give at least four preimages for the following values.
 
 - 24 · 2ᵃ · 3ᵇ · φ(m) for every positive m coprime to 2730. Multiply the four seeds 72, 78, 84 and 90 by m · 2ᵃ · 3ᵇ.
 - 24 · 2ᵃ · 3ᵇ · (p−1) · pᶜ for every prime p > 3. Additional seed sets handle 5, 7 and 13.
-
-A singleton fibre at k ≤ 10²⁰² has a unique preimage n of exact 2-adic order two. The square of 1806 divides n. If 27 divides n, then 19² divides n. Otherwise 13 divides n. These conditions are checked in `A389860.singleton_below_bound`.
 
 ## Reproduce the Lean check
 

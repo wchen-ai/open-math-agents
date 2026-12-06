@@ -1,0 +1,7 @@
+{
+  "inclusive_upper_bound": 1000000000000,
+  "required_divisors": [1296],
+  "candidate_values": 771604938,
+  "fibre_sizes_0_1_2_3_at_least_4": [15532774, 0, 6083939, 2740608, 747247617],
+  "counterexamples": []
+}

@@ -1,0 +1,15 @@
+{
+  "inclusive_upper_bound": 1000000000000,
+  "sampled_divisor": 1296,
+  "random_seed": 389860,
+  "distinct_test_values": 2567,
+  "witnesses_refactored": 9435,
+  "sample_fibre_sizes_0_1_2_3_at_least_4": [
+    179,
+    0,
+    49,
+    19,
+    2320
+  ],
+  "mismatches": 0
+}

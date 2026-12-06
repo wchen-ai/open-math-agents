@@ -128,31 +128,42 @@ private lemma paired {s : Finset ℕ} {k z : ℕ}
     exact ⟨t, by omega, ht3, hz, (hs _).mpr ⟨by omega, (eqphi t (by omega) ht3).symm.trans he⟩,
       Or.inl rfl⟩
 
+private lemma integral_pair_all_four {k : ℕ} (s : Finset ℕ)
+    (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) (hc : s.card = 2)
+    (hm : 2 ∣ ∑ v ∈ s, v) : ∀ v ∈ s, 4 ∣ v := by
+  obtain ⟨_, hf | ⟨x, y, hx, _, shape, _, _, hset⟩⟩ :=
+    OMA.R_oeis_a389860_R1.integral_mean_cases (n := 2) (by decide) s hs hc hm
+  · exact hf
+  · have hxo := Nat.odd_iff.mp hx
+    have hxy : x ≠ y := by omega
+    have h2y : 2*x ≠ y := by omega
+    have hx2 : x ≠ 2*x := by omega
+    simp [hset, hx2, hxy, h2y] at hc
+
+private lemma pair_from_not_nine {k z : ℕ} (s : Finset ℕ)
+    (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) (hc : s.card = 2)
+    (hf : ∀ v ∈ s, 4 ∣ v) (hz : z ∈ s) (h9 : ¬ 9 ∣ z) :
+    ∃ t : ℕ, 0 < t ∧ 4 ∣ t ∧ ¬ 3 ∣ t ∧ s = {2*t, 3*t} := by
+  obtain ⟨t, ht, ht3, h2, h3, _⟩ := paired hs (hf z hz) hz h9
+  have htf := hf (3*t) h3
+  refine ⟨t, ht, by omega, ht3, ?_⟩
+  have hne : 2*t ≠ 3*t := by omega
+  symm
+  apply Finset.eq_of_subset_of_card_le
+  · simp [Finset.insert_subset_iff, h2, h3]
+  · simp [hc, hne]
+
 /-- Away from multiples of 27, a two-element integral-mean fibre has the
 specific ratio 3/2. Both elements are multiples of four. -/
 theorem integral_pair_shape {k : ℕ} (hk : ¬ 27 ∣ k) (s : Finset ℕ)
     (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) (hc : s.card = 2)
     (hm : 2 ∣ ∑ v ∈ s, v) :
     ∃ t : ℕ, 0 < t ∧ 4 ∣ t ∧ ¬ 3 ∣ t ∧ s = {2*t, 3*t} := by
-  obtain ⟨_, hf | ⟨x, y, hx, _, shape, _, _, hset⟩⟩ :=
-    OMA.R_oeis_a389860_R1.integral_mean_cases (n := 2) (by decide) s hs hc hm
-  · obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < s.card)
-    have he := ((hs a).mp ha).2
-    obtain ⟨z, hz, hz3, hza⟩ := preimage_avoiding_three a (he ▸ hk)
-    have hmem := (hs z).mpr ⟨hz, hza.trans he⟩
-    obtain ⟨t, ht, ht3, h2, h3, _⟩ := paired hs (hf z hmem) hmem (by omega)
-    have htf := hf (3*t) h3
-    refine ⟨t, ht, by omega, ht3, ?_⟩
-    have hne : 2*t ≠ 3*t := by omega
-    symm
-    apply Finset.eq_of_subset_of_card_le
-    · simp [Finset.insert_subset_iff, h2, h3]
-    · simp [hc, hne]
-  · have hxo := Nat.odd_iff.mp hx
-    have hxy : x ≠ y := by omega
-    have h2y : 2*x ≠ y := by omega
-    have hx2 : x ≠ 2*x := by omega
-    simp [hset, hx2, hxy, h2y] at hc
+  obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < s.card)
+  have he := ((hs a).mp ha).2
+  obtain ⟨z, hz, hz3, hza⟩ := preimage_avoiding_three a (he ▸ hk)
+  exact pair_from_not_nine s hs hc (integral_pair_all_four s hs hc hm)
+    ((hs z).mpr ⟨hz, hza.trans he⟩) (by omega)
 
 /-- The totient divisor contributed by the four prime squares forced by the
 ratio 3/2, together with the factor eight in its smaller member. -/
@@ -228,13 +239,241 @@ theorem integral_mean_forces_twenty_seven {n k : ℕ} (hn : n = 1 ∨ n = 3)
       omega
     · exact hyk ▸ blocker_totient h
 
+private lemma two_replacements {x a b c t : ℕ} (ht : 0 < t) (ha : Odd a)
+    (hb : Odd b) (hc : Odd c) (hne : b ≠ c) (hb3 : ¬ 3 ∣ b*t) (hc3 : ¬ 3 ∣ c*t)
+    (eb : (b*t).totient = 2*(a*t).totient) (ec : (c*t).totient = 2*(a*t).totient)
+    (four : ∀ z : ℕ, 0 < z → 4 ∣ z → z.totient = (4*(a*t)).totient → 9 ∣ z)
+    (odd : ∀ z : ℕ, Odd z → z.totient = (4*(a*t)).totient → z = x) : False := by
+  have hbpos := Nat.mul_pos hb.pos ht
+  have hbc : b*t ≠ c*t := fun h => hne (Nat.eq_of_mul_eq_mul_right ht h)
+  by_cases h2 : 2 ∣ t
+  · have ha2 : 2 ∣ a*t := dvd_mul_of_dvd_right h2 a
+    have he : (4*(a*t)).totient = 4*(a*t).totient := by
+      rw [show 4*(a*t) = 2*(2*(a*t)) by ring,
+        Nat.totient_mul_of_prime_of_dvd Nat.prime_two (dvd_mul_right 2 _),
+        Nat.totient_mul_of_prime_of_dvd Nat.prime_two ha2]
+      omega
+    have hbe : (3*(b*t)).totient = (4*(a*t)).totient := by
+      rw [Nat.totient_mul_of_prime_of_not_dvd Nat.prime_three hb3, eb, he]; omega
+    have hce : (3*(c*t)).totient = (4*(a*t)).totient := by
+      rw [Nat.totient_mul_of_prime_of_not_dvd Nat.prime_three hc3, ec, he]; omega
+    by_cases h4 : 4 ∣ t
+    · have h := four (3*(b*t)) (by omega) (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right h4 b) 3) hbe
+      omega
+    · obtain ⟨u, rfl⟩ := h2
+      have huo : Odd u := Nat.odd_iff.mpr (by omega)
+      have bOdd := (by decide : Odd 3).mul (hb.mul huo)
+      have cOdd := (by decide : Odd 3).mul (hc.mul huo)
+      rw [show 3*(b*(2*u)) = 2*(3*(b*u)) by ring, Nat.totient_two_mul_of_odd bOdd] at hbe
+      rw [show 3*(c*(2*u)) = 2*(3*(c*u)) by ring, Nat.totient_two_mul_of_odd cOdd] at hce
+      have h := (odd _ bOdd hbe).trans (odd _ cOdd hce).symm
+      exact hne (Nat.eq_of_mul_eq_mul_right huo.pos (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3) h))
+  · have ho : Odd t := Nat.odd_iff.mpr (by omega)
+    have he : (4*(a*t)).totient = 2*(a*t).totient := by
+      rw [Nat.totient_mul ((ha.mul ho).coprime_two_left.pow_left 2), show Nat.totient 4 = 2 by decide]
+    exact hbc ((odd _ (hb.mul ho) (eb.trans he.symm)).trans (odd _ (hc.mul ho) (ec.trans he.symm)).symm)
+
+private lemma absent_prime {a y p : ℕ} (h : ¬ 81 ∣ y.totient) (hy : a ∣ y)
+    (h27 : 27 ∣ a.totient) (hc : a.Coprime p) (hp : p.Prime) (h3 : 3 ∣ p-1) : ¬ p ∣ y := by
+  intro hd
+  apply h
+  apply Dvd.dvd.trans _ (Nat.totient_dvd_of_dvd (hc.mul_dvd_of_dvd_of_dvd hy hd))
+  rw [Nat.totient_mul hc, Nat.totient_prime hp]
+  exact Nat.mul_dvd_mul h27 h3
+
+set_option maxHeartbeats 1600000 in
+private lemma even_shape_blockers {x y : ℕ} (hy : 0 < y) (hy4 : 4 ∣ y) (hy9 : 9 ∣ y)
+    (four : ∀ z : ℕ, 0 < z → 4 ∣ z → z.totient = y.totient → 9 ∣ z)
+    (odd : ∀ z : ℕ, Odd z → z.totient = y.totient → z = x) : 81 ∣ y.totient := by
+  by_contra hk
+  have forced (z : ℕ) (hz : 0 < z) (hf : 4 ∣ z) (he : z.totient = y.totient) :
+      81 ∣ z ∨ 27*19 ∣ z ∨ 63*37 ∣ z ∨ 9*49*43 ∣ z := by
+    rcases nine_alternatives hz (four z hz hf he) with ⟨b, hp, h3, hb, h4⟩ | h
+    · have := four b hp (h4 hf) (hb.trans he)
+      omega
+    · exact h
+  rcases forced y hy hy4 rfl with h81 | h19 | h37 | h43
+  · obtain ⟨t, rfl⟩ := (by decide : Nat.Coprime 4 81).mul_dvd_of_dvd_of_dvd hy4 h81
+    have ht3 : ¬ 3 ∣ t := by
+      intro h
+      have hd : 243 ∣ 4*81*t := by omega
+      apply hk
+      exact (by rw [show 243 = 3^(4+1) by decide, Nat.totient_prime_pow_succ Nat.prime_three]; decide :
+        81 ∣ Nat.totient 243).trans (Nat.totient_dvd_of_dvd hd)
+    have absent (p : ℕ) (hp : p.Prime) (hc : Nat.Coprime 81 p) (h3 : 3 ∣ p-1) : ¬ p ∣ t :=
+      fun hd => absent_prime hk h81 (by decide) hc hp h3 (dvd_mul_of_dvd_right hd _)
+    have h7 := absent 7 (by decide) (by decide) (by decide)
+    have h19 := absent 19 (by decide) (by decide) (by decide)
+    have h109 := absent 109 (by decide) (by decide) (by decide)
+    have cop81 := (Nat.prime_three.coprime_iff_not_dvd.mpr ht3).pow_left 4
+    have cop133 := ((by decide : Nat.Prime 7).coprime_iff_not_dvd.mpr h7).mul_left
+      ((by decide : Nat.Prime 19).coprime_iff_not_dvd.mpr h19)
+    rw [Nat.mul_assoc] at four odd
+    apply two_replacements (a := 81) (b := 109) (c := 133) (t := t) (by omega)
+      (by decide) (by decide) (by decide) (by decide)
+      (Nat.prime_three.not_dvd_mul (by decide) ht3) (Nat.prime_three.not_dvd_mul (by decide) ht3)
+      _ _ four odd
+    · rw [Nat.totient_mul_of_prime_of_not_dvd (by decide : Nat.Prime 109) h109,
+        Nat.totient_mul cop81, show Nat.totient 81 = 54 by decide]
+      omega
+    · rw [Nat.totient_mul cop133, Nat.totient_mul cop81,
+        show Nat.totient 133 = 108 by rw [show 133 = 7*19 by decide,
+          Nat.totient_mul (by decide : Nat.Coprime 7 19)]; decide,
+        show Nat.totient 81 = 54 by decide]
+      omega
+  · apply hk
+    apply Dvd.dvd.trans _ (Nat.totient_dvd_of_dvd h19)
+    rw [Nat.totient_mul (by decide : Nat.Coprime 27 19)]
+    decide
+  · apply hk
+    apply Dvd.dvd.trans _ (Nat.totient_dvd_of_dvd h37)
+    rw [Nat.totient_mul (by decide : Nat.Coprime 63 37)]
+    decide
+  · have hcore : 63*43 ∣ y := (by decide : 63*43 ∣ 9*49*43).trans h43
+    have hval : 27 ∣ (63*43).totient := by
+      rw [Nat.totient_mul (by decide : Nat.Coprime 63 43)]; decide
+    have absent (p : ℕ) (hp : p.Prime) (hc : Nat.Coprime (63*43) p) (h3 : 3 ∣ p-1) : ¬ p ∣ y :=
+      absent_prime hk hcore hval hc hp h3
+    have h27 : ¬ 27 ∣ y := by
+      intro h
+      have hd := (by decide : Nat.Coprime 27 (7*43)).mul_dvd_of_dvd_of_dvd h
+        ((by decide : 7*43 ∣ 9*49*43).trans h43)
+      apply hk
+      apply Dvd.dvd.trans _ (Nat.totient_dvd_of_dvd hd)
+      rw [Nat.totient_mul (by decide : Nat.Coprime 27 (7*43)),
+        Nat.totient_mul (by decide : Nat.Coprime 7 43)]
+      decide
+    have h1849 : 43^2 ∣ y := by
+      by_contra hn
+      obtain ⟨u, rfl⟩ := (dvd_mul_left 43 (9*49)).trans h43
+      have h43u : ¬ 43 ∣ u := fun h => hn (Nat.mul_dvd_mul_left 43 h)
+      have hu4 := (by decide : Nat.Coprime 4 43).dvd_of_dvd_mul_left hy4
+      have hu63 : 63 ∣ u := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 43)
+        (by simpa only [Nat.mul_comm 63 43] using hcore)
+      have h42 : 42 ∣ u := (by decide : Nat.Coprime 2 21).mul_dvd_of_dvd_of_dvd
+        ((by decide : 2 ∣ 4).trans hu4) ((by decide : 21 ∣ 63).trans hu63)
+      have hs := Nat.totient_gcd_mul_totient_mul 42 u
+      rw [Nat.gcd_eq_left h42] at hs
+      have hscale : (42*u).totient = 42*u.totient := by
+        apply Nat.eq_of_mul_eq_mul_left (Nat.totient_pos.mpr (by decide : 0 < 42))
+        simpa only [mul_left_comm, mul_comm, mul_assoc] using hs
+      have he : (42*u).totient = (43*u).totient := by
+        rw [hscale, Nat.totient_mul_of_prime_of_not_dvd (by decide : Nat.Prime 43) h43u]
+      have h19 := absent 19 (by decide) (by decide) (by decide)
+      have h37 := absent 37 (by decide) (by decide) (by decide)
+      have hn19 := (by decide : Nat.Prime 19).not_dvd_mul (by decide : ¬ 19 ∣ 42)
+        (fun h => h19 (dvd_mul_of_dvd_right h 43))
+      have hn37 := (by decide : Nat.Prime 37).not_dvd_mul (by decide : ¬ 37 ∣ 42)
+        (fun h => h37 (dvd_mul_of_dvd_right h 43))
+      have hn43 := (by decide : Nat.Prime 43).not_dvd_mul (by decide : ¬ 43 ∣ 42) h43u
+      have hn81 : ¬ 81 ∣ 42*u := by
+        intro h
+        have h27u : 27 ∣ 14*u := Nat.dvd_of_mul_dvd_mul_left (by decide : 0 < 3) (by
+          simpa only [show 3*27 = 81 by decide, ← Nat.mul_assoc, show 3*14 = 42 by decide] using h)
+        exact h27 (dvd_mul_of_dvd_right ((by decide : Nat.Coprime 27 14).dvd_of_dvd_mul_left h27u) 43)
+      rcases forced (42*u) (by omega) (dvd_mul_of_dvd_right hu4 42) he with h | h | h | h
+      · exact hn81 h
+      · exact hn19 ((dvd_mul_left 19 27).trans h)
+      · exact hn37 ((dvd_mul_left 37 63).trans h)
+      · exact hn43 ((dvd_mul_left 43 (9*49)).trans h)
+    have h4core := (by decide : Nat.Coprime 4 (9*49)).mul_dvd_of_dvd_of_dvd hy4
+      ((dvd_mul_right (9*49) 43).trans h43)
+    have hfixed := (by decide : Nat.Coprime (4*9*49) (43^2)).mul_dvd_of_dvd_of_dvd
+      h4core h1849
+    obtain ⟨r, hr⟩ := hfixed
+    let t := (7*43)*r
+    have hyt : y = 4*((9*(7*43))*t) := hr.trans (by dsimp [t]; ring)
+    have ht : 0 < t := by rw [hyt] at hy; omega
+    have ht3 : ¬ 3 ∣ t := by
+      rintro ⟨v, hv⟩
+      apply h27
+      rw [hyt, hv]
+      exact ⟨4*(7*43)*v, by ring⟩
+    have h13 := absent 13 (by decide) (by decide) (by decide)
+    have p3613 : Nat.Prime 3613 := by norm_num
+    have h3613 := absent 3613 p3613 (by decide) (by decide)
+    have td : t ∣ y := hyt ▸ dvd_mul_of_dvd_right (dvd_mul_left t (9*(7*43))) 4
+    have hu13 := (by decide : Nat.Prime 13).not_dvd_mul (by decide : ¬ 13 ∣ 7*43)
+      (fun h => h13 (h.trans td))
+    have hu3613 : ¬ 3613 ∣ t := fun h => h3613 (h.trans td)
+    have ht301 : 7*43 ∣ t := dvd_mul_right _ r
+    have hs := Nat.totient_gcd_mul_totient_mul (7*43) t
+    rw [Nat.gcd_eq_left ht301] at hs
+    have hscale : ((7*43)*t).totient = (7*43)*t.totient := by
+      apply Nat.eq_of_mul_eq_mul_left (Nat.totient_pos.mpr (by decide : 0 < 7*43))
+      simpa only [mul_left_comm, mul_comm, mul_assoc] using hs
+    have hcop := (Nat.prime_three.coprime_iff_not_dvd.mpr
+      (Nat.prime_three.not_dvd_mul (by decide : ¬ 3 ∣ 7*43) ht3)).pow_left 2
+    rw [hyt] at four odd
+    apply two_replacements (a := 9*(7*43)) (b := 13*(7*43)) (c := 3613) ht
+      (by decide) (by decide) (by decide) (by decide)
+      (Nat.prime_three.not_dvd_mul (by decide) ht3) (Nat.prime_three.not_dvd_mul (by decide) ht3)
+      _ _ four odd
+    · rw [show 13*(7*43)*t = 13*((7*43)*t) by ring,
+        Nat.totient_mul_of_prime_of_not_dvd (by decide : Nat.Prime 13) hu13,
+        show 9*(7*43)*t = 9*((7*43)*t) by ring, Nat.totient_mul hcop,
+        show Nat.totient 9 = 6 by decide]
+      omega
+    · rw [Nat.totient_mul_of_prime_of_not_dvd p3613 hu3613,
+        show 9*(7*43)*t = 9*((7*43)*t) by ring, Nat.totient_mul hcop, hscale,
+        show Nat.totient 9 = 6 by decide]
+      omega
+
+private lemma all_four_nine {k : ℕ} (s : Finset ℕ) (hn : s.Nonempty)
+    (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
+    (hf : ∀ v ∈ s, 4 ∣ v) (h9 : ∀ v ∈ s, 9 ∣ v) : 81 ∣ k := by
+  obtain ⟨y, hym⟩ := hn
+  obtain ⟨hy, he⟩ := (hs y).mp hym
+  have mem (z : ℕ) (hz : 0 < z) (h : z.totient = y.totient) := (hs z).mpr ⟨hz, h.trans he⟩
+  rw [← he]
+  apply even_shape_blockers (x := 0) hy (hf y hym) (h9 y hym)
+  · exact fun z hz _ h => h9 z (mem z hz h)
+  · intro z ho h
+    have h4 := hf z (mem z ho.pos h)
+    have hodd := Nat.odd_iff.mp ho
+    omega
+
+/-- For a singleton or a triple with integral mean, the totient value is
+divisible by 81. -/
+theorem integral_mean_forces_eighty_one {n k : ℕ} (hn : n = 1 ∨ n = 3)
+    (s : Finset ℕ) (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k)
+    (hc : s.card = n) (hm : n ∣ ∑ v ∈ s, v) : 81 ∣ k := by
+  obtain ⟨_, hf | ⟨x, y, hx, hy, shape, _, hyk, hset⟩⟩ :=
+    OMA.R_oeis_a389860_R1.integral_mean_cases (by omega) s hs hc hm
+  · exact all_four_nine s (Finset.card_pos.mp (by omega)) hs hf
+      (all_nine hs hf (by omega) (by intro h; simpa only [← hc, h] using hm))
+  · have mem (z : ℕ) (hz : 0 < z) (he : z.totient = y.totient) : z = x ∨ z = 2*x ∨ z = y := by
+      simpa only [hset, Finset.mem_insert, Finset.mem_singleton] using (hs z).mpr ⟨hz, he.trans hyk⟩
+    have hxo := Nat.odd_iff.mp hx
+    rw [← hyk]
+    apply even_shape_blockers (x := x) hy (by omega) (by omega)
+    · intro z hz h4 he
+      have := mem z hz he
+      omega
+    · intro z ho he
+      have := mem z ho.pos he
+      have hzo := Nat.odd_iff.mp ho
+      omega
+
+/-- The ratio 3/2 is still forced for an integral-mean pair if the totient
+is divisible by 27 but not by 81. -/
+theorem integral_pair_shape_of_not_eighty_one {k : ℕ} (hk : ¬ 81 ∣ k) (s : Finset ℕ)
+    (hs : ∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) (hc : s.card = 2)
+    (hm : 2 ∣ ∑ v ∈ s, v) : ∃ t : ℕ, 0 < t ∧ 4 ∣ t ∧ ¬ 3 ∣ t ∧ s = {2*t, 3*t} := by
+  have hf := integral_pair_all_four s hs hc hm
+  by_cases h9 : ∀ z ∈ s, 9 ∣ z
+  · exact (hk (all_four_nine s (Finset.card_pos.mp (by omega)) hs hf h9)).elim
+  push Not at h9
+  obtain ⟨z, hz, hn⟩ := h9
+  exact pair_from_not_nine s hs hc hf hz hn
+
 /-- Exclude a three-member fibre when all its members are multiples of 108. -/
-def H1 : Prop := ∀ k : ℕ, 27 ∣ k → ∀ s : Finset ℕ,
+def H1 : Prop := ∀ k : ℕ, 81 ∣ k → ∀ s : Finset ℕ,
   (∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) → (∀ v ∈ s, 108 ∣ v) → s.card ≠ 3
 
 /-- Exclude three members when all are multiples of 36 and a member with
 exactly two factors of three contains one of the forced odd divisors. -/
-def H2 : Prop := ∀ k : ℕ, 27 ∣ k → ∀ s : Finset ℕ,
+def H2 : Prop := ∀ k : ℕ, 81 ∣ k → ∀ s : Finset ℕ,
   (∀ v : ℕ, v ∈ s ↔ 0 < v ∧ v.totient = k) → (∀ v ∈ s, 36 ∣ v) →
   (∃ a ∈ s, ¬ 27 ∣ a ∧ (63 * 37 ∣ a ∨ 9 * 49 * 43 ∣ a)) → s.card ≠ 3
 
@@ -243,7 +482,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a389860_R1.H2 := by
   have h9 := all_nine hs hf (Or.inr hc) (fun _ => hm)
   have h36 (a : ℕ) (ha : a ∈ s) := (by decide : Nat.Coprime 4 9).mul_dvd_of_dvd_of_dvd
     (hf a ha) (h9 a ha)
-  have hk := integral_mean_forces_twenty_seven (Or.inr rfl) s hs hc hm
+  have hk := integral_mean_forces_eighty_one (Or.inr rfl) s hs hc hm
   by_cases hall : ∀ a ∈ s, 27 ∣ a
   · exact high k hk s hs (fun a ha => (by decide : Nat.Coprime 4 27).mul_dvd_of_dvd_of_dvd
       (hf a ha) (hall a ha)) hc
